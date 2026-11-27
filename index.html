@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El código de los Doce</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Special+Elite&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: misterio sereno, juego de grupo parroquial, nunca infantil
+   IDEA: una carpeta de archivo clasificado: expedientes, sellos de lacre, fichas a máquina
+   PICTURE: cada estación es un expediente abierto; la pieza a resolver ocupa el centro
+   COLOUR and TYPE: kraft de carpeta + tinta + lacre rojo; Cinzel (inscripción), Special Elite (máquina), Source Sans
+   LAYOUT: barra fija con reloj y sellos; una estación por vez, columna de 760px */
+:root{color-scheme:light dark;
+--bg:light-dark(#c9a06a,#1d1611);--folder:light-dark(#e2c08e,#2b2119);--paper:light-dark(#f6ecd6,#3a2e23);
+--ink:light-dark(#1f1710,#f1e4cc);--muted:light-dark(#5b4630,#c3ad8c);--seal:light-dark(#9c1c1c,#d4483c);
+--line:light-dark(#8a6a43,#5c4733);--ok:light-dark(#2f5d2a,#8cc47d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2{font-family:Cinzel,serif;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,6vw,50px);font-weight:800}
+h2{font-size:clamp(24px,4vw,32px);font-weight:600}
+.type{font-family:"Special Elite",monospace}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--paper);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:10px max(4vw,14px)}
+.clock{font-family:"Special Elite",monospace;font-size:26px;letter-spacing:1px;white-space:nowrap}
+.clock.low{color:#ff8a7a}
+.seals{display:flex;gap:6px}
+.seals i{width:24px;height:24px;border-radius:50%;border:2px solid currentColor;opacity:.4;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700}
+.seals i.on{background:var(--seal);border-color:var(--seal);opacity:1;color:#fff}
+.seals i.cur{opacity:1}
+.hintc{font-size:15px;white-space:nowrap}
+main{max-width:800px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,14px) 60px}
+.file{background:var(--folder);border-radius:4px 14px 6px 6px;padding:clamp(18px,4vw,36px);position:relative;box-shadow:0 2px 0 var(--line),0 18px 40px -20px #0008}
+.file::before{content:attr(data-tab);position:absolute;top:-30px;left:0;background:var(--folder);padding:6px 18px 4px;border-radius:10px 10px 0 0;font-family:"Special Elite",monospace;font-size:14px;color:var(--muted)}
+.paper{background:var(--paper);padding:18px 20px;border-radius:3px;box-shadow:0 1px 3px #0003;margin:16px 0}
+.stamp{display:inline-block;border:3px solid var(--seal);color:var(--seal);font-family:"Special Elite",monospace;font-size:20px;padding:2px 12px;transform:rotate(-4deg);letter-spacing:2px}
+.lead{color:var(--muted);margin:10px 0 0}
+blockquote{margin:0;font-style:italic}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:16px 0}
+.card{appearance:none;border:2px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;min-height:64px;padding:10px;font:600 16px "Source Sans 3",sans-serif;cursor:pointer;text-align:center;position:relative;transition:transform .15s}
+.card.sel{border-color:var(--seal);box-shadow:inset 0 0 0 2px var(--seal)}
+.card .back{display:block;font-family:Cinzel,serif;font-size:26px;color:var(--seal);line-height:1.1}
+.card:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--seal);outline-offset:2px}
+.prints{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:16px 0}
+.print{text-align:start;font-weight:400;padding:14px 14px 14px 52px;min-height:96px}
+.print b{position:absolute;left:12px;top:12px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:15px}
+.print .num{display:block;margin-top:8px;font-family:"Special Elite",monospace;font-size:22px;color:var(--seal)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+input[type=text]{font:16px "Special Elite",monospace;padding:12px 14px;border:2px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);min-height:48px;flex:1 1 200px;text-transform:uppercase}
+.lock{display:flex;gap:8px;align-items:center}
+.lock input{flex:0 0 58px;width:58px;text-align:center;font-size:28px;padding:8px 0}
+.btn{appearance:none;border:0;background:var(--ink);color:var(--paper);font:700 16px "Source Sans 3",sans-serif;padding:12px 20px;border-radius:6px;min-height:48px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.seal{background:var(--seal);color:#fff}
+.msg{min-height:1.5em;margin-top:10px;font-weight:600}
+.msg.bad{color:var(--seal)}.msg.good{color:var(--ok)}
+.cipher{font-family:"Special Elite",monospace;font-size:18px;line-height:1.8}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border:1px solid var(--line);padding:6px 8px;text-align:center}
+.az td{padding:4px 2px;font-family:"Special Elite",monospace}
+.scroll{overflow-x:auto}
+.map{position:relative;aspect-ratio:16/9;background:var(--paper);border-radius:4px;margin:16px 0;overflow:hidden}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.envs{position:absolute;inset:0}
+.env{position:absolute;transform:translate(-50%,-50%);min-height:44px;min-width:44px;padding:6px 8px;font:600 13px "Source Sans 3",sans-serif;background:var(--folder);border:1.5px solid var(--line);border-radius:4px;color:var(--ink);cursor:pointer;line-height:1.15;max-width:110px}
+.env.open{background:var(--ink);color:var(--paper)}
+.env[disabled]{cursor:not-allowed;opacity:.75}
+.slips{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:12px;font-size:15px}
+.slips div{background:var(--paper);padding:8px 10px;border-left:4px solid var(--seal)}
+.notebook{margin-top:26px}
+.notebook summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.notebook ul{margin:6px 0 0;padding-left:20px}
+.hint{background:var(--paper);border-left:4px solid var(--ink);padding:10px 14px;margin-top:12px}
+.final ol{padding-left:22px}
+.hide{display:none!important}
+.appear{animation:in .5s ease both}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.appear{animation:none}.card{transition:none}}
+@media(max-width:600px){.bar{gap:6px 12px}.clock{font-size:22px}.seals i{width:20px;height:20px;font-size:11px}.map{aspect-ratio:auto;padding:12px;background-image:none}.map svg{opacity:.35}.envs{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.env{position:relative;left:auto!important;top:auto!important;transform:none;max-width:none;font-size:13px}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="clock" id="clock">90:00</div>
+  <div class="seals" id="seals" aria-label="Estaciones resueltas"></div>
+  <div class="hintc" id="hintc">Comodines: 3</div>
+</header>
+<main id="main"></main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const ok=(v,b64)=>btoa(norm(v))===b64;
+const TOTAL=90*60;
+const KEY='doce-escape-v1';
+let st={started:null,penalty:0,stage:0,hints:3,shown:{},s1:[],flipped:[],s3:0,s4:null,s5:0,opened:[],done:null};
+try{const r=localStorage.getItem(KEY);if(r)st=Object.assign(st,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+
+const APOS=[["Pedro","S"],["Andrés","I"],["Santiago, hijo de Zebedeo","G"],["Juan","A"],["Felipe","N"],["Bartolomé","H"],["Tomás","U"],["Mateo","E"],["Santiago, hijo de Alfeo","L"],["Judas Tadeo","L"],["Simón el Cananeo","A"],["Judas Iscariote","S"]];
+const FAKE=[["Pablo","R"],["Lucas","O"],["Marcos","T"],["Bernabé","C"],["Esteban","M"]];
+const DECK=[3,13,7,0,15,10,5,12,1,16,8,2,14,11,6,9,4].map(i=>i<12?{n:APOS[i][0],l:APOS[i][1],ok:1}:{n:FAKE[i-12][0],l:FAKE[i-12][1],ok:0});
+const PRINTS=[
+ ["«Antes de seguir a Jesús, mi hermano y yo trabajábamos con redes.»",9],
+ ["«Fui médico, escribí un Evangelio y fui uno de los Doce.»",4],
+ ["«Mi antigua profesión estaba relacionada con los impuestos.»",3],
+ ["«Jesús nos llamó a mi hermano y a mí “hijos del trueno”.»",8],
+ ["«Escribí el Evangelio más breve y fui uno de los Doce.»",7],
+ ["«Necesité ver y tocar para creer que Jesús había resucitado.»",1],
+ ["«Fui el primer mártir y uno de los Doce.»",2],
+ ["«Mi nombre quedó asociado con una traición.»",6]];
+const MAP=[["Pedro","2º",38,20],["Andrés","1º",14,24],["Santiago (Zebedeo)","4º",62,18],["Juan","5º",86,24],["Felipe","—",16,52],["Bartolomé","—",40,48],["Tomás","8º",64,54],["Mateo","7º",86,50],["Santiago (Alfeo)","3º",14,80],["Judas Tadeo","—",38,78],["Simón el Cananeo","6º",62,82],["Judas Iscariote","9º",86,78]];
+const SLIP={"—":"También fui enviado, pero mi letra no está en esta clave.","9º":"Mi lugar lo ocupó otro. 9º"};
+const TABLE=[["Pedro","P"],["Andrés","A"],["Santiago, hijo de Zebedeo","S"],["Juan","T"],["Felipe","R"],["Bartolomé","N"],["Tomás","E"],["Mateo","L"],["Santiago, hijo de Alfeo","O"],["Judas Tadeo","G"],["Simón el Cananeo","O"],["Judas Iscariote","?"]];
+const HINTS=["Marcos y Lucas escribieron sobre Jesús, pero no estuvieron entre los Doce. Y el orden de Mateo 10 empieza por Pedro.","Las huellas falsas son de personas que ya descartaron en la Estación 1. Lean los números de esas huellas en el orden del camino.","Cada número es una letra: A=1, B=2… El 5 es la E. La tabla está en el sobre ‘debajo de la silla’.","Busquen en Hechos 1,15, el versículo en que Pedro se pone de pie en medio de los hermanos.","El primer Evangelio del Nuevo Testamento es el de Mateo. Lean su último capítulo, versículo 19.","El sobre de Andrés dice 1º: ¿qué letra tiene Andrés en la tabla? Y el 9º es el lugar de Judas, que ocupó Matías: miren el cuaderno."];
+const NAMES=["Los nombres perdidos","Las huellas","El Evangelio cifrado","El traidor y el reemplazo","La misión","El código de los Doce"];
+
+const left=()=>st.started?TOTAL-Math.floor(((st.done||Date.now())-st.started)/1000)-st.penalty:TOTAL;
+function tick(){const l=left(),a=Math.abs(l);$('#clock').textContent=(l<0?'+':'')+String(Math.floor(a/60)).padStart(2,'0')+':'+String(a%60).padStart(2,'0');$('#clock').classList.toggle('low',l<600);}
+setInterval(tick,1000);
+function top(){$('#seals').innerHTML=NAMES.map((n,i)=>`<i class="${i<st.stage-1||st.done?'on':''} ${i===st.stage-1&&!st.done?'cur':''}" title="${n}">${i+1}</i>`).join('');$('#hintc').textContent='Comodines: '+st.hints;tick();}
+
+function notebook(){const it=[];if(st.stage>2)it.push('Frase de las tarjetas: SIGAN HUELLAS');if(st.stage>3)it.push('Candado A: 472');if(st.stage>3&&st.s3>=2)it.push('Separador: “Busquen quién ocupó su lugar: Hechos 1, 15-26”');if(st.s4==='B')it.push('Ficha de Matías: letra S — “Guárdenla: la van a necesitar al final”');if(st.stage>5)it.push('Candado B: 120');if(st.s5)it.push('Mt 28,19: DISCÍPULOS');
+ return it.length?`<details class="notebook"><summary>Cuaderno del equipo (${it.length})</summary><ul>${it.map(x=>`<li>${x}</li>`).join('')}</ul></details>`:'';}
+function hintBox(i){const s=st.shown[i];return `<div class="row"><button class="btn ghost" id="hb" ${s||!st.hints?'disabled':''}>${s?'Comodín usado':'Usar un comodín'}</button></div>${s?`<div class="hint">${HINTS[i]}</div>`:''}`;}
+function wrap(i,body){return `<section class="file appear" data-tab="Expediente ${i+1} de 6"><h2>${NAMES[i]}</h2>${body}${hintBox(i)}${notebook()}</section>`;}
+function msg(t,good){const m=$('#msg');m.textContent=t;m.className='msg '+(good?'good':'bad');}
+function next(){st.stage++;save();render();scrollTo({top:0,behavior:'smooth'});}
+
+const V={
+0:()=>`<section class="file appear" data-tab="Archivo 12"><span class="stamp">CLASIFICADO</span><h1 style="margin-top:18px">El código de los Doce</h1>
+<div class="paper"><blockquote>«Después de la muerte y Resurrección de Jesús, los testimonios sobre los Doce fueron dispersados. Sus nombres fueron separados, sus historias mezcladas y su misión quedó oculta.<br><br>Alguien dejó un último mensaje: “Quien consiga reconstruir a los Doce encontrará la clave para abrir el archivo”.»</blockquote></div>
+<p>Tienen <b>90 minutos</b> y <b>3 comodines</b> de pista. En la Estación 4 un error cuesta 5 minutos. Necesitan una Biblia a mano.</p>
+<div class="row"><button class="btn seal" id="go">${st.started?'Seguir jugando':'Abrir el archivo'}</button>${st.started?'<button class="btn ghost" id="reset">Empezar de cero</button>':''}</div></section>`,
+1:()=>wrap(0,`<div class="paper"><p style="margin:0">«No todo discípulo fue Apóstol. No todo colaborador fue uno de los Doce. Encuentren a los que Jesús eligió para formar el grupo de los Doce. El orden está en <b>Mateo 10, 2-4</b>.»</p></div>
+${st.s1ok?`<p>¡Son ellos! Den vuelta las tarjetas y ordenen las letras según Mateo 10, 2-4.</p>`:`<p class="lead">Toquen las 12 tarjetas correctas.</p>`}
+<div class="grid">${DECK.map((c,i)=>st.s1ok?(c.ok?`<div class="card"><span class="back">${c.l}</span>${c.n}</div>`:''):`<button class="card ${st.s1.includes(i)?'sel':''}" data-i="${i}" aria-pressed="${st.s1.includes(i)}">${c.n}</button>`).join('')}</div>
+${st.s1ok?`<div class="row"><input type="text" id="ans" placeholder="Frase oculta" autocomplete="off"><button class="btn" id="chk">Probar</button></div>`:`<div class="row"><span id="cnt">${st.s1.length} de 12 elegidas</span><button class="btn" id="chk">Verificar</button></div>`}<div class="msg" id="msg"></div>`),
+2:()=>wrap(1,`<div class="paper type">«Algunas huellas no son de los Doce. Solo las falsas esconden el camino.»</div><p class="lead">Toquen una huella para levantarla y ver el número de abajo.</p>
+<div class="prints">${PRINTS.map((p,i)=>`<button class="card print" data-i="${i}"><b>${i+1}</b>${p[0]}${st.flipped.includes(i)?`<span class="num">${p[1]}</span>`:''}</button>`).join('')}</div>
+<p><b>Candado A</b> — 3 dígitos</p><div class="row"><div class="lock">${[0,1,2].map(i=>`<input type="text" inputmode="numeric" maxlength="1" class="d" aria-label="Dígito ${i+1}">`).join('')}</div><button class="btn" id="chk">Abrir</button></div><div class="msg" id="msg"></div>`),
+3:()=>wrap(2,`<p class="lead">El candado cedió. Dentro de la caja hay una hoja escrita a máquina.</p>
+<div class="paper cipher">«Jesús llamó a los que Él quiso, para que estuvieran con Él y para <b>5-14-22-9-1-18-12-15-19</b> a <b>16-18-5-4-9-3-1-18</b>.»<br>Lo encontrarán en: <b>13-1-18-3-15-19</b> 3, 13-19</div>
+<details class="paper"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center"><b>Revisar debajo de la silla</b></summary><div class="scroll"><table class="az"><tr>${'ABCDEFGHIJKLM'.split('').map(c=>`<td><b>${c}</b></td>`).join('')}</tr><tr>${[...Array(13)].map((_,i)=>`<td>${i+1}</td>`).join('')}</tr><tr>${'NOPQRSTUVWXYZ'.split('').map(c=>`<td><b>${c}</b></td>`).join('')}</tr><tr>${[...Array(13)].map((_,i)=>`<td>${i+14}</td>`).join('')}</tr></table></div></details>
+${st.s3<1?`<div class="row"><input type="text" id="w1" placeholder="Palabra 1"><input type="text" id="w2" placeholder="Palabra 2"><input type="text" id="w3" placeholder="Libro"></div><div class="row"><button class="btn" id="chk">Descifrar</button></div>`:
+ st.s3<2?`<div class="paper">Abran la Biblia en <b>Marcos 3, 13-19</b>. En la página hay un separador que dice: <span class="type">«Cuéntenlos.»</span></div><div class="row"><input type="text" inputmode="numeric" id="w1" placeholder="¿Cuántos son?"><button class="btn" id="chk">Responder</button></div>`:
+ `<div class="paper type">«Son doce. Pero uno de ellos ya no está. Busquen quién ocupó su lugar: Hechos 1, 15-26.»</div><div class="row"><button class="btn seal" id="chk">Ir a los sobres</button></div>`}<div class="msg" id="msg"></div>`),
+4:()=>wrap(3,`<div class="paper">«Solo uno ocupó el lugar vacante entre los Doce. <b>Pueden abrir un solo sobre.</b>» Un error cuesta 5 minutos.</div>
+<div class="grid">${[['A','Judas Iscariote'],['B','Matías'],['C','Pablo']].map(([k,n])=>`<button class="card env4" data-k="${k}" ${st.s4==='B'?'disabled':''}><span class="back">${k}</span>${n}</button>`).join('')}</div>
+${st.s4==='A'?`<div class="paper type">«Yo dejé el lugar vacío. Pierden 5 minutos. Vuelvan a leer Hechos 1.»</div>`:''}
+${st.s4==='C'?`<div class="paper type">«Fui apóstol, pero llegué después y no fui de los Doce (1 Corintios 15, 8-9). Pierden 5 minutos.»</div>`:''}
+${st.s4==='B'?`<div class="paper type appear">«La suerte cayó sobre mí y fui agregado a los once (Hechos 1,26). ¿Cuántas personas estaban reunidas cuando me eligieron? (Hechos 1,15)»<br><br>Dentro hay una ficha con la letra <b style="color:var(--seal);font-size:24px">S</b>: «Guárdenla: la van a necesitar al final.»</div>
+<p><b>Candado B</b> — 3 dígitos</p><div class="row"><div class="lock">${[0,1,2].map(i=>`<input type="text" inputmode="numeric" maxlength="1" class="d" aria-label="Dígito ${i+1}">`).join('')}</div><button class="btn" id="chk">Abrir</button></div>`:''}<div class="msg" id="msg"></div>`),
+5:()=>wrap(4,`<p class="lead">En la caja B hay una tarjeta. En la pared, un mapa con doce sobrecitos.</p>
+<div class="paper">«¿Para qué fueron llamados? No fueron llamados solo para seguir. Fueron llamados para ser enviados.»<br><br>La respuesta está en el último capítulo del primer Evangelio, versículo 19: <i>«Vayan y hagan que todos los pueblos sean mis ________»</i> (10 letras).</div>
+${st.s5?'':`<div class="row"><input type="text" id="w1" placeholder="Palabra"><button class="btn" id="chk">Decírsela al guardián</button></div>`}
+<div class="map"><svg viewBox="0 0 160 90" aria-hidden="true"><g fill="var(--folder)" stroke="var(--line)" stroke-width=".4"><path d="M10 20q12-10 30-6t20 14q-4 12-16 14t-14 10q-8 4-14-4t-6-28z"/><path d="M38 50q8-2 12 6t-2 20q-6 8-10 0t0-26z"/><path d="M70 14q20-6 40 0t36 8q4 10-6 16t-22 4q-10 8-20 2t-18-6q-14-4-10-24z"/><path d="M76 42q12-2 16 10t-4 24q-8 6-12-6t0-28z"/><path d="M124 62q10-4 16 2t-2 10q-10 4-14-4z"/></g><g stroke="var(--line)" stroke-width=".2" fill="none" opacity=".6"><path d="M0 45h160M80 0v90"/><circle cx="80" cy="45" r="30"/></g></svg>
+<div class="envs">${MAP.map((m,i)=>`<button class="env ${st.opened.includes(i)?'open':''}" data-i="${i}" style="left:${m[2]}%;top:${m[3]}%" ${st.s5?'':'disabled'}>${m[0]}</button>`).join('')}</div></div>
+${st.s5?`<p class="lead">El guardián les permite abrir los sobres. Tóquenlos.</p>`:`<p class="lead">Los sobres están sellados hasta que el guardián dé permiso.</p>`}
+<div class="slips">${st.opened.map(i=>`<div><b>${MAP[i][0]}:</b> ${SLIP[MAP[i][1]]||MAP[i][1]}</div>`).join('')}</div>
+${st.s5&&st.opened.length>=12?`<div class="paper type appear">Al levantar la tarjeta contra la luz se lee: «La misión de los Doce se convirtió en la misión de la Iglesia.»</div><div class="row"><button class="btn seal" id="nx">Pedir la tabla al guardián</button></div>`:''}<div class="msg" id="msg"></div>`),
+6:()=>wrap(5,`<p class="lead">El guardián les entrega una tabla. En el reverso dice: <span class="type">«No todos los números son nombres. Algunos son posiciones.»</span></p>
+<div class="paper scroll"><table class="stack"><thead><tr><th>Nº</th><th>Apóstol</th><th>Letra</th></tr></thead><tbody>${TABLE.map((t,i)=>`<tr><td>${i+1}</td><td style="text-align:start">${t[0]}</td><td class="type" style="font-size:20px">${t[1]}</td></tr>`).join('')}</tbody></table></div>
+<div class="row"><input type="text" id="w1" placeholder="Contraseña" autocomplete="off"><button class="btn seal" id="chk">Decirla al guardián</button></div><div class="msg" id="msg"></div>`),
+7:()=>`<section class="file appear final" data-tab="Archivo abierto"><span class="stamp">AP&Oacute;STOLES</span><h1 style="margin-top:18px">El archivo termina acá. La misión, no.</h1>
+<p class="lead">Lo resolvieron con ${(()=>{const l=left(),a=Math.abs(l);return (l<0?'un exceso de ':'')+Math.floor(a/60)+' min '+(a%60)+' s'+(l<0?'':' de sobra')})()} y ${3-st.hints} comodín(es) usado(s).</p>
+<div class="paper"><blockquote>«Reconstruyeron los nombres, las historias y la misión. Pero descubrieron algo más: los Apóstoles no fueron elegidos porque fueran perfectos.<br><br>Pedro negó. Tomás dudó. Judas traicionó. Los demás también tuvieron miedo y dificultades. Sin embargo, Jesús los llamó.<br><br>La misión no dependía de que fueran perfectos, sino de que aceptaran seguirlo y ser enviados. Por eso se los llama apóstoles, que significa “enviados”.<br><br>Ahora la pregunta ya no es “¿quiénes fueron los Doce?”, sino “¿qué hacemos nosotros con lo que recibimos?”.»</blockquote></div>
+<h2>Para charlar en ronda</h2><ol><li>¿Qué Apóstol conocían mejor?</li><li>¿Cuál descubrieron que tenía una historia que no conocían?</li><li>¿Qué diferencias encontraron entre los Doce?</li><li>¿Por qué creen que Jesús eligió personas tan diferentes?</li><li>¿Qué nos dice la figura de Pedro sobre la fragilidad humana?</li><li>¿Qué nos enseña Tomás sobre la duda y la fe?</li><li>¿Qué cambia cuando Judas es reemplazado por Matías?</li><li>¿Cuál era realmente la misión de los Apóstoles?</li></ol>
+<div class="paper"><b>Pregunta final:</b> «Si Jesús eligió a personas imperfectas para continuar su misión, ¿qué significa eso para nosotros hoy?»</div>
+<div class="row"><button class="btn ghost" id="reset">Jugar de nuevo</button></div></section>`
+};
+
+function lockVal(){return [...document.querySelectorAll('.d')].map(x=>x.value).join('');}
+function bindLock(){const ds=[...document.querySelectorAll('.d')];ds.forEach((d,i)=>d.addEventListener('input',()=>{d.value=d.value.replace(/\D/g,'').slice(-1);if(d.value&&ds[i+1])ds[i+1].focus();}));}
+
+let lastStage=-1;
+function render(){
+ $('#main').innerHTML=V[st.stage]();top();
+ if(st.stage===lastStage)document.querySelectorAll('.appear').forEach(e=>e.classList.remove('appear'));lastStage=st.stage;
+ const on=(s,f)=>{const e=$(s);if(e)e.addEventListener('click',f)};
+ on('#go',()=>{if(!st.started)st.started=Date.now();next();});
+ on('#reset',()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload();});
+ on('#hb',()=>{if(st.hints>0&&!st.shown[st.stage-1]){st.hints--;st.shown[st.stage-1]=1;save();render();}});
+ document.querySelectorAll('input[type=text]').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('#chk');if(b)b.click();}}));
+ bindLock();
+ const s=st.stage;
+ if(s===1){
+  document.querySelectorAll('.card[data-i]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.i,k=st.s1.indexOf(i);k<0?st.s1.push(i):st.s1.splice(k,1);save();b.classList.toggle('sel');b.setAttribute('aria-pressed',k<0);$('#cnt').textContent=st.s1.length+' de 12 elegidas';}));
+  on('#chk',()=>{if(!st.s1ok){if(st.s1.length!==12)return msg('Tienen que elegir exactamente 12 tarjetas.');const g=st.s1.filter(i=>DECK[i].ok).length;if(g===12){st.s1ok=1;save();render();}else msg(`No es correcto: ${g} de las 12 elegidas son Apóstoles.`);}
+   else ok($('#ans').value,'U0lHQU5IVUVMTEFT')?next():msg('Esa no es la frase. Revisen el orden de Mateo 10, 2-4.');});
+ }
+ if(s===2){
+  document.querySelectorAll('.print').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.i;if(!st.flipped.includes(i)){st.flipped.push(i);save();render();}}));
+  on('#chk',()=>ok(lockVal(),'NDcy')?next():msg('El candado no se abre.'));
+ }
+ if(s===3)on('#chk',()=>{
+  if(st.s3===0){ok($('#w1').value,'RU5WSUFSTE9T')&&ok($('#w2').value,'UFJFRElDQVI=')&&ok($('#w3').value,'TUFSQ09T')?(st.s3=1,save(),render()):msg('Alguna palabra no coincide. Revisen número por número.');}
+  else if(st.s3===1){ok($('#w1').value,'MTI=')?(st.s3=2,save(),render()):msg('Cuenten de nuevo los nombres del pasaje.');}
+  else next();});
+ if(s===4){
+  document.querySelectorAll('.env4').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;if(st.s4===k)return;if(k!=='B')st.penalty+=300;st.s4=k;save();render();}));
+  on('#chk',()=>ok(lockVal(),'MTIw')?next():msg('El candado no se abre. Busquen el número en Hechos 1,15.'));
+ }
+ if(s===5){
+  on('#chk',()=>ok($('#w1').value,'RElTQ0lQVUxPUw==')?(st.s5=1,save(),render()):msg('El guardián niega con la cabeza.'));
+  document.querySelectorAll('.env').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.i;if(st.s5&&!st.opened.includes(i)){st.opened.push(i);save();render();}}));
+  on('#nx',next);
+ }
+ if(s===6)on('#chk',()=>{if(ok($('#w1').value,'QVBPU1RPTEVT')){st.done=Date.now();next();}else msg('El guardián no se mueve. Usen las posiciones de los sobres del mapa.');});
+}
+render();
+}
+</script>
+</body>
+</html>
